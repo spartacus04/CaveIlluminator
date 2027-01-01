@@ -35,14 +35,14 @@ data class Config(
         "The block placing modes that are allowed to be used by the plugin.",
         "[]"
     )
-    var DISABLED_BLOCK_PLACING_MODES: ArrayList<PlacingModeField> = PlacingModeField.entries.toCollection(arrayListOf()),
+    var ALLOWED_BLOCK_PLACING_MODES: ArrayList<PlacingModeField> = PlacingModeField.entries.toCollection(arrayListOf()),
 
     @ConfigField(
         "allowed-chunk-shapes",
         "The chunk shapes that are allowed to be used by the plugin.",
         "[]"
     )
-    var DISABLED_CHUNK_SHAPES: ArrayList<ChunkShapeField> = ChunkShapeField.entries.toCollection(arrayListOf()),
+    var ALLOWED_CHUNK_SHAPES: ArrayList<ChunkShapeField> = ChunkShapeField.entries.toCollection(arrayListOf()),
 
     @ConfigField(
         "custom-block-crafting",

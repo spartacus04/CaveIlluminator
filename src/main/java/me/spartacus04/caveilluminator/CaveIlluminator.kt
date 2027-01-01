@@ -1,52 +1,55 @@
 package me.spartacus04.caveilluminator
 
-import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.reflect.TypeToken
-import me.spartacus04.caveilluminator.block.IlluminatorTypeAdapter
-import me.spartacus04.caveilluminator.commands.MainCommand
+import me.spartacus04.caveilluminator.utils.CraftingManager
+import me.spartacus04.caveilluminator.utils.IlluminatorTypeAdapter
+import me.spartacus04.caveilluminator.block.CaveIlluminatorBlock
+import me.spartacus04.caveilluminator.commands.BlockCommand
+import me.spartacus04.caveilluminator.commands.ReloadCommand
 import me.spartacus04.caveilluminator.config.Config
-import me.spartacus04.caveilluminator.config.ConfigManager
 import me.spartacus04.caveilluminator.listeners.BlockListener
 import me.spartacus04.colosseum.ColosseumPlugin
+import me.spartacus04.colosseum.config.FileBind
 import me.spartacus04.colosseum.utils.version.MinecraftServerVersion
 import org.bstats.bukkit.Metrics
 import org.bukkit.Location
-import org.bukkit.Material
-import org.bukkit.NamespacedKey
 
 @Suppress("unused")
 class CaveIlluminator : ColosseumPlugin() {
-    override fun buildGson(block: GsonBuilder.() -> Unit): Gson {
-        return super.buildGson {
-            registerTypeAdapter(
-                object : TypeToken<Map<Location, Map<Location, Material>>>() {}.type,
-                IlluminatorTypeAdapter()
-            )
-            block()
-        }
+    override val gsonBuilder: GsonBuilder.() -> Unit = {
+        registerTypeAdapter(
+            object : TypeToken<HashMap<Location, CaveIlluminatorBlock>>() {}.type,
+            IlluminatorTypeAdapter()
+        )
+    }
+
+    override val i18n = i18nBuilder {
+        loadInternalLanguageDirectory("langs")
+        loadExternalLanguageFiles(dataFolder.resolve("lang.json"), "custom", "langs/en_US")
+        setDefaultLocale("en_us")
+        this.setLanguagesToLower(true)
     }
 
     override fun onEnable() {
         INSTANCE = this
         VERSION = this.serverVersion
-        KEY = NamespacedKey(this, "cave_illuminator")
-        CONFIG = ConfigManager.getFirstTimeConfig()
+        CONFIG = FileBind.create(Config::class.java)
 
-        ConfigManager.reloadConfig()
-
-        buildI18nManager {
-            loadInternalLanguageDirectory("langs")
-            loadExternalLanguageFiles(dataFolder.resolve("lang.json"), "custom", "langs/en_US")
-            setDefaultLocale("en_us")
-            this.setLanguagesToLower(true)
-        }
+        craftingManager.reloadRecipes()
+        CaveIlluminatorBlock.reloadBlocks()
 
         registerCommands {
-            addCommand(MainCommand::class.java)
+            registerMainCommand(
+                "instantrestock",
+                ReloadCommand::class.java,
+                BlockCommand::class.java,
+            )
         }
 
-        BlockListener(this).register()
+        registerListeners(
+            BlockListener::class.java
+        )
 
         if(CONFIG.ALLOW_METRICS)
             Metrics(this, 32812)
@@ -66,10 +69,11 @@ class CaveIlluminator : ColosseumPlugin() {
         colosseumLogger.warn("Disabled CaveIlluminator!")
     }
 
+    val craftingManager by lazy { CraftingManager(this) }
+
     companion object {
         lateinit var INSTANCE: CaveIlluminator
         lateinit var CONFIG: Config
-        lateinit var KEY: NamespacedKey
         lateinit var VERSION: MinecraftServerVersion
     }
 }

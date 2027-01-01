@@ -1,28 +1,28 @@
 package me.spartacus04.caveilluminator.listeners
 
-import me.spartacus04.caveilluminator.CaveIlluminator.Companion.KEY
-import me.spartacus04.caveilluminator.block.BlockManager
+import me.spartacus04.caveilluminator.block.CaveIlluminatorItemStackProvider
+import me.spartacus04.caveilluminator.utils.asCaveIlluminator
+import me.spartacus04.caveilluminator.utils.isCaveIlluminator
+import me.spartacus04.caveilluminator.utils.setAsCaveIlluminator
 import me.spartacus04.colosseum.ColosseumPlugin
 import me.spartacus04.colosseum.listeners.ColosseumListener
 import org.bukkit.block.BlockFace
-import org.bukkit.block.Skull
 import org.bukkit.block.data.Rotatable
 import org.bukkit.event.EventHandler
 import org.bukkit.event.block.Action
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockPlaceEvent
 import org.bukkit.event.player.PlayerInteractEvent
-import org.bukkit.persistence.PersistentDataType
 
 @Suppress("unused")
 class BlockListener(plugin: ColosseumPlugin) : ColosseumListener(plugin) {
     @EventHandler
     fun onBlockPlace(event: BlockPlaceEvent) {
-        if(!BlockManager.isCaveIlluminator(event.itemInHand)) return
+        if(!event.itemInHand.isCaveIlluminator()) return
 
-        // Set identifier
-        val state = event.blockPlaced.state as? Skull ?: return
-        state.persistentDataContainer.set(KEY, PersistentDataType.BOOLEAN, true)
+        event.block.setAsCaveIlluminator()
+
+        val state = event.block.state
 
         // Avoid strange angles
         state.blockData = state.blockData.apply {
@@ -32,23 +32,22 @@ class BlockListener(plugin: ColosseumPlugin) : ColosseumListener(plugin) {
         }
 
         state.update()
-
-        BlockManager.placeBlock(event.blockPlaced)
     }
 
     @EventHandler
     fun onBlockBreak(event: BlockBreakEvent) {
-        if(!BlockManager.isCaveIlluminator(event.block)) return
-
-        event.isDropItems = false
-        event.block.world.dropItemNaturally(event.block.location.add(0.5, 0.5, 0.5), BlockManager.getItem())
-
-        BlockManager.destroyBlock(event.block)
+        event.block.asCaveIlluminator()?.destroy()?.also {
+            event.isDropItems = false
+            event.block.world.dropItemNaturally(
+                event.block.location.add(0.5, 0.5, 0.5),
+                CaveIlluminatorItemStackProvider.itemStack
+            )
+        }
     }
 
     @EventHandler
     fun onBlockClick(event: PlayerInteractEvent) {
-        if(!BlockManager.isCaveIlluminator(event.clickedBlock ?: return)) return
+        val illuminator = event.clickedBlock?.asCaveIlluminator() ?: return
         if(event.action != Action.LEFT_CLICK_BLOCK) return
 
         // open GUI
